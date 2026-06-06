@@ -26,49 +26,49 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'YOUR_WEB_API_KEY',
-    authDomain: 'YOUR_PROJECT.firebaseapp.com',
-    projectId: 'YOUR_PROJECT_ID',
-    storageBucket: 'YOUR_PROJECT.appspot.com',
-    messagingSenderId: 'YOUR_MESSAGING_SENDER_ID',
-    appId: 'YOUR_WEB_APP_ID',
-    measurementId: 'YOUR_MEASUREMENT_ID',
+    apiKey: 'AIzaSyDEgK1wPYsdswQD_eKOO9G3H3P1gB7RFvU',
+    appId: '1:1023339346439:web:6740084a6e854aeb8508a2',
+    messagingSenderId: '1023339346439',
+    projectId: 'farm-equipment-app-47298',
+    authDomain: 'farm-equipment-app-47298.firebaseapp.com',
+    storageBucket: 'farm-equipment-app-47298.firebasestorage.app',
+    measurementId: 'G-BE4JS2H947',
   );
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'YOUR_ANDROID_API_KEY',
-    appId: 'YOUR_ANDROID_APP_ID',
-    messagingSenderId: 'YOUR_MESSAGING_SENDER_ID',
-    projectId: 'YOUR_PROJECT_ID',
-    storageBucket: 'YOUR_PROJECT.appspot.com',
+    apiKey: 'AIzaSyC8mFldXUpCXQw543uUnsVqivVI7eemlgw',
+    appId: '1:1023339346439:android:23114aca8d2dfb3a8508a2',
+    messagingSenderId: '1023339346439',
+    projectId: 'farm-equipment-app-47298',
+    storageBucket: 'farm-equipment-app-47298.firebasestorage.app',
   );
 
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'YOUR_IOS_API_KEY',
-    appId: 'YOUR_IOS_APP_ID',
-    messagingSenderId: 'YOUR_MESSAGING_SENDER_ID',
-    projectId: 'YOUR_PROJECT_ID',
-    storageBucket: 'YOUR_PROJECT.appspot.com',
-    iosClientId: 'YOUR_IOS_CLIENT_ID',
-    iosBundleId: 'YOUR_IOS_BUNDLE_ID',
+    apiKey: 'AIzaSyCSBylkqwhfsXr6Ol5_0ysMI2yZBBWdF7E',
+    appId: '1:1023339346439:ios:40637924a0e5c1f48508a2',
+    messagingSenderId: '1023339346439',
+    projectId: 'farm-equipment-app-47298',
+    storageBucket: 'farm-equipment-app-47298.firebasestorage.app',
+    iosBundleId: 'com.example.farmEquipmentApp',
   );
 
   static const FirebaseOptions macos = FirebaseOptions(
-    apiKey: 'YOUR_MACOS_API_KEY',
-    appId: 'YOUR_MACOS_APP_ID',
-    messagingSenderId: 'YOUR_MESSAGING_SENDER_ID',
-    projectId: 'YOUR_PROJECT_ID',
-    storageBucket: 'YOUR_PROJECT.appspot.com',
-    iosClientId: 'YOUR_IOS_CLIENT_ID',
-    iosBundleId: 'YOUR_MACOS_BUNDLE_ID',
+    apiKey: 'AIzaSyCSBylkqwhfsXr6Ol5_0ysMI2yZBBWdF7E',
+    appId: '1:1023339346439:ios:40637924a0e5c1f48508a2',
+    messagingSenderId: '1023339346439',
+    projectId: 'farm-equipment-app-47298',
+    storageBucket: 'farm-equipment-app-47298.firebasestorage.app',
+    iosBundleId: 'com.example.farmEquipmentApp',
   );
 
   static const FirebaseOptions windows = FirebaseOptions(
-    apiKey: 'YOUR_WINDOWS_API_KEY',
-    appId: 'YOUR_WINDOWS_APP_ID',
-    messagingSenderId: 'YOUR_MESSAGING_SENDER_ID',
-    projectId: 'YOUR_PROJECT_ID',
-    storageBucket: 'YOUR_PROJECT.appspot.com',
+    apiKey: 'AIzaSyDEgK1wPYsdswQD_eKOO9G3H3P1gB7RFvU',
+    appId: '1:1023339346439:web:e5ebdbd3880a1f3c8508a2',
+    messagingSenderId: '1023339346439',
+    projectId: 'farm-equipment-app-47298',
+    authDomain: 'farm-equipment-app-47298.firebaseapp.com',
+    storageBucket: 'farm-equipment-app-47298.firebasestorage.app',
+    measurementId: 'G-HT5W3PV63T',
   );
 
   static const FirebaseOptions linux = FirebaseOptions(
