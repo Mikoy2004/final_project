@@ -4,10 +4,7 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb, Tar
 class DefaultFirebaseOptions {
   static FirebaseOptions get currentPlatform {
     if (kIsWeb) {
-      throw UnsupportedError(
-        'Web platform is not supported on Flutter 3.38.5. '
-        'Use Android, iOS, Windows, macOS, or Linux instead.'
-      );
+      return web;
     }
     switch (defaultTargetPlatform) {
       case TargetPlatform.android:

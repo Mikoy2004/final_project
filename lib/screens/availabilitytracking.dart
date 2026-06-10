@@ -1,9 +1,13 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import '../database/databasehelper.dart';
 import '../models/equipment.dart';
 
 class AvailabilityTracking extends StatefulWidget {
-  const AvailabilityTracking({super.key});
+  final bool canUpdateStatus;
+  const AvailabilityTracking({super.key, this.canUpdateStatus = false});
 
   @override
   State<AvailabilityTracking> createState() => _AvailabilityTrackingState();
@@ -24,10 +28,27 @@ class _AvailabilityTrackingState extends State<AvailabilityTracking> {
   Future<void> _loadEquipment() async {
     setState(() => _isLoading = true);
     final equipment = await _db.getAllEquipment();
+    if (!mounted) return;
     setState(() {
       _equipmentList = equipment;
       _isLoading = false;
     });
+  }
+
+  Future<void> _changeEquipmentStatus(
+      Equipment equipment, String status) async {
+    if (equipment.availabilityStatus == status) return;
+
+    await _db.updateEquipmentStatus(equipment.id!, status);
+    await _loadEquipment();
+
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Equipment status updated'),
+        backgroundColor: Colors.green,
+      ),
+    );
   }
 
   @override
@@ -46,7 +67,10 @@ class _AvailabilityTrackingState extends State<AvailabilityTracking> {
               const PopupMenuItem(value: 'Available', child: Text('Available')),
               const PopupMenuItem(value: 'Reserved', child: Text('Reserved')),
               const PopupMenuItem(value: 'Borrowed', child: Text('Borrowed')),
-              const PopupMenuItem(value: 'Under Maintenance', child: Text('Under Maintenance')),
+              const PopupMenuItem(
+                value: 'Under Maintenance',
+                child: Text('Under Maintenance'),
+              ),
             ],
           ),
         ],
@@ -85,11 +109,7 @@ class _AvailabilityTrackingState extends State<AvailabilityTracking> {
                             return Card(
                               margin: const EdgeInsets.only(bottom: 8),
                               child: ListTile(
-                                leading: Icon(
-                                  _getStatusIcon(equipment.availabilityStatus),
-                                  color: _getStatusColor(equipment.availabilityStatus),
-                                  size: 32,
-                                ),
+                                leading: _buildEquipmentImage(equipment),
                                 title: Text(equipment.equipmentName),
                                 subtitle: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -98,24 +118,39 @@ class _AvailabilityTrackingState extends State<AvailabilityTracking> {
                                     Text('Location: ${equipment.location}'),
                                   ],
                                 ),
-                                trailing: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 4,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: _getStatusColor(equipment.availabilityStatus).withOpacity(0.2),
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: Text(
-                                    equipment.availabilityStatus,
-                                    style: TextStyle(
-                                      color: _getStatusColor(equipment.availabilityStatus),
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                ),
+                                trailing: widget.canUpdateStatus
+                                    ? PopupMenuButton<String>(
+                                        tooltip: 'Change status',
+                                        onSelected: (status) =>
+                                            _changeEquipmentStatus(
+                                          equipment,
+                                          status,
+                                        ),
+                                        itemBuilder: (context) => const [
+                                          PopupMenuItem(
+                                            value: 'Available',
+                                            child: Text('Available'),
+                                          ),
+                                          PopupMenuItem(
+                                            value: 'Reserved',
+                                            child: Text('Reserved'),
+                                          ),
+                                          PopupMenuItem(
+                                            value: 'Borrowed',
+                                            child: Text('Borrowed'),
+                                          ),
+                                          PopupMenuItem(
+                                            value: 'Under Maintenance',
+                                            child: Text('Under Maintenance'),
+                                          ),
+                                        ],
+                                        child: _buildStatusBadge(
+                                          equipment.availabilityStatus,
+                                        ),
+                                      )
+                                    : _buildStatusBadge(
+                                        equipment.availabilityStatus,
+                                      ),
                               ),
                             );
                           },
@@ -123,6 +158,27 @@ class _AvailabilityTrackingState extends State<AvailabilityTracking> {
                       ),
                     ],
                   ),
+      ),
+    );
+  }
+
+  Widget _buildStatusBadge(String status) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: 12,
+        vertical: 4,
+      ),
+      decoration: BoxDecoration(
+        color: _getStatusColor(status).withValues(alpha: 0.2),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        status,
+        style: TextStyle(
+          color: _getStatusColor(status),
+          fontWeight: FontWeight.bold,
+          fontSize: 12,
+        ),
       ),
     );
   }
@@ -137,12 +193,11 @@ class _AvailabilityTrackingState extends State<AvailabilityTracking> {
   }
 
   Widget _buildSummaryCard(String status, Color color) {
-    final count = _equipmentList
-        .where((e) => e.availabilityStatus == status)
-        .length;
+    final count =
+        _equipmentList.where((e) => e.availabilityStatus == status).length;
     return Expanded(
       child: Card(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         child: Padding(
           padding: const EdgeInsets.all(8),
           child: Column(
@@ -198,5 +253,55 @@ class _AvailabilityTrackingState extends State<AvailabilityTracking> {
       default:
         return Colors.grey;
     }
+  }
+
+  Widget _buildEquipmentImage(Equipment equipment) {
+    final imageBytes = _decodeImageDataUrl(equipment.imagePath);
+
+    if (imageBytes != null) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: Image.memory(
+          imageBytes,
+          width: 52,
+          height: 52,
+          fit: BoxFit.cover,
+        ),
+      );
+    }
+
+    final imagePath = equipment.imagePath;
+    if (imagePath != null && imagePath.startsWith('http')) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: Image.network(
+          imagePath,
+          width: 52,
+          height: 52,
+          fit: BoxFit.cover,
+          errorBuilder: (context, error, stackTrace) =>
+              _buildEquipmentFallback(equipment),
+        ),
+      );
+    }
+
+    return _buildEquipmentFallback(equipment);
+  }
+
+  Widget _buildEquipmentFallback(Equipment equipment) {
+    return Icon(
+      _getStatusIcon(equipment.availabilityStatus),
+      color: _getStatusColor(equipment.availabilityStatus),
+      size: 32,
+    );
+  }
+
+  Uint8List? _decodeImageDataUrl(String? dataUrl) {
+    if (dataUrl == null || !dataUrl.startsWith('data:image')) return null;
+
+    final commaIndex = dataUrl.indexOf(',');
+    if (commaIndex == -1) return null;
+
+    return base64Decode(dataUrl.substring(commaIndex + 1));
   }
 }

@@ -3,7 +3,7 @@ import '../services/authservice.dart';
 import 'registerscreen.dart';
 import 'admindashboard.dart';
 import 'farmerdashboard.dart';
-import '../database/databasehelper.dart';
+import 'staffdashboard.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -31,13 +31,20 @@ class _LoginScreenState extends State<LoginScreen> {
         _passwordController.text,
       );
 
+      if (!mounted) return;
       if (user != null) {
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(
-            builder: (context) => user.role == 'admin'
-                ? const AdminDashboard()
-                : FarmerDashboard(userName: user.name),
+            builder: (context) {
+              if (user.role == 'admin') {
+                return const AdminDashboard();
+              }
+              if (user.role == 'lgu') {
+                return StaffDashboard(userName: user.name);
+              }
+              return FarmerDashboard(userName: user.name);
+            },
           ),
         );
       } else {
@@ -49,6 +56,7 @@ class _LoginScreenState extends State<LoginScreen> {
         );
       }
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Error: $e'),
@@ -56,7 +64,9 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
       );
     } finally {
-      setState(() => _isLoading = false);
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
     }
   }
 
