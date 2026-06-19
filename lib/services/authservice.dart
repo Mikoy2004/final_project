@@ -20,15 +20,19 @@ class AuthService {
       password: user.password,
     );
 
+    await credential.user?.updateDisplayName(user.name);
+
     final profile = User(
       uid: credential.user?.uid,
       name: user.name,
       email: user.email,
       password: '',
       role: user.role,
+      accountStatus: user.role == 'farmer' ? 'approved' : 'pending',
     );
 
     await _db.insertUser(profile);
+    await _auth.signOut();
     return 1;
   }
 

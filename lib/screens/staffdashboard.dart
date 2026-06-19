@@ -8,7 +8,11 @@ import 'loginscreen.dart';
 
 class StaffDashboard extends StatefulWidget {
   final String userName;
-  const StaffDashboard({super.key, required this.userName});
+
+  const StaffDashboard({
+    super.key,
+    required this.userName,
+  });
 
   @override
   State<StaffDashboard> createState() => _StaffDashboardState();

@@ -6,9 +6,18 @@ import 'borrowinghistoryscreen.dart';
 import 'damagereportlist.dart';
 import 'availabilitytracking.dart';
 import 'loginscreen.dart';
+import 'accountapprovalscreen.dart';
+import 'accountmanagementscreen.dart';
 
 class AdminDashboard extends StatefulWidget {
-  const AdminDashboard({super.key});
+  final String userName;
+  final String? currentUserUid;
+
+  const AdminDashboard({
+    super.key,
+    this.userName = 'Admin',
+    this.currentUserUid,
+  });
 
   @override
   State<AdminDashboard> createState() => _AdminDashboardState();
@@ -21,6 +30,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
   int _pendingReservations = 0;
   int _availableEquipment = 0;
   int _damagedEquipment = 0;
+  int _pendingApprovals = 0;
 
   @override
   void initState() {
@@ -34,13 +44,16 @@ class _AdminDashboardState extends State<AdminDashboard> {
     final pendingReservations = await _db.getPendingReservationsCount();
     final availableEquipment = await _db.getAvailableEquipmentCount();
     final damagedEquipment = await _db.getDamagedEquipmentCount();
+    final pendingApprovals = await _db.getPendingRoleApprovalsCount();
 
+    if (!mounted) return;
     setState(() {
       _equipmentCount = equipmentCount;
       _totalReservations = totalReservations;
       _pendingReservations = pendingReservations;
       _availableEquipment = availableEquipment;
       _damagedEquipment = damagedEquipment;
+      _pendingApprovals = pendingApprovals;
     });
   }
 
@@ -71,21 +84,53 @@ class _AdminDashboardState extends State<AdminDashboard> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Welcome message
-              Text(
-                'Welcome, Admin!',
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.green.shade800,
+              Card(
+                color: Colors.green.shade50,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
                 ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'System Overview',
-                style: TextStyle(
-                  fontSize: 16,
-                  color: Colors.grey.shade600,
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 30,
+                        backgroundColor: Colors.green.shade200,
+                        child: Icon(
+                          Icons.admin_panel_settings,
+                          size: 34,
+                          color: Colors.green.shade800,
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Welcome,',
+                              style: TextStyle(color: Colors.grey.shade600),
+                            ),
+                            Text(
+                              widget.userName,
+                              style: TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.green.shade800,
+                              ),
+                            ),
+                            Text(
+                              'System Overview',
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: Colors.grey.shade600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: 20),
@@ -129,6 +174,12 @@ class _AdminDashboardState extends State<AdminDashboard> {
                     Icons.warning,
                     Colors.red,
                   ),
+                  _buildStatCard(
+                    'Account Approvals',
+                    _pendingApprovals.toString(),
+                    Icons.verified_user,
+                    Colors.purple,
+                  ),
                 ],
               ),
               const SizedBox(height: 24),
@@ -145,11 +196,40 @@ class _AdminDashboardState extends State<AdminDashboard> {
               const SizedBox(height: 12),
 
               _buildMenuButton(
+                'Account Approvals',
+                Icons.verified_user,
+                () async {
+                  await Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const AccountApprovalScreen(),
+                    ),
+                  );
+                  _loadStats();
+                },
+              ),
+              _buildMenuButton(
+                'Approved Accounts',
+                Icons.people_alt,
+                () async {
+                  await Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => AccountManagementScreen(
+                        currentUserUid: widget.currentUserUid,
+                      ),
+                    ),
+                  );
+                  _loadStats();
+                },
+              ),
+              _buildMenuButton(
                 'Equipment Inventory',
                 Icons.inventory,
                 () => Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => const EquipmentList()),
+                  MaterialPageRoute(
+                      builder: (context) => const EquipmentList()),
                 ),
               ),
               _buildMenuButton(
@@ -157,7 +237,8 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 Icons.book_online,
                 () => Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => const ReservationList()),
+                  MaterialPageRoute(
+                      builder: (context) => const ReservationList()),
                 ),
               ),
               _buildMenuButton(
@@ -165,7 +246,8 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 Icons.history,
                 () => Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => const BorrowingHistoryScreen()),
+                  MaterialPageRoute(
+                      builder: (context) => const BorrowingHistoryScreen()),
                 ),
               ),
               _buildMenuButton(
@@ -173,7 +255,8 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 Icons.report_problem,
                 () => Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => const DamageReportList()),
+                  MaterialPageRoute(
+                      builder: (context) => const DamageReportList()),
                 ),
               ),
               _buildMenuButton(
@@ -181,7 +264,8 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 Icons.track_changes,
                 () => Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => const AvailabilityTracking()),
+                  MaterialPageRoute(
+                      builder: (context) => const AvailabilityTracking()),
                 ),
               ),
             ],
@@ -191,7 +275,8 @@ class _AdminDashboardState extends State<AdminDashboard> {
     );
   }
 
-  Widget _buildStatCard(String title, String value, IconData icon, Color color) {
+  Widget _buildStatCard(
+      String title, String value, IconData icon, Color color) {
     return Card(
       elevation: 4,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),

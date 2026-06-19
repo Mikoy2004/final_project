@@ -33,21 +33,54 @@ class _LoginScreenState extends State<LoginScreen> {
 
       if (!mounted) return;
       if (user != null) {
+        if (user.accountStatus == 'pending') {
+          await auth.signOut();
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Your account is waiting for admin approval.'),
+              backgroundColor: Colors.orange,
+            ),
+          );
+          return;
+        }
+
+        if (user.accountStatus == 'rejected') {
+          await auth.signOut();
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Your admin/staff registration was rejected.'),
+              backgroundColor: Colors.red,
+            ),
+          );
+          return;
+        }
+
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(
             builder: (context) {
               if (user.role == 'admin') {
-                return const AdminDashboard();
+                return AdminDashboard(
+                  userName: user.name,
+                  currentUserUid: user.uid,
+                );
               }
               if (user.role == 'lgu') {
-                return StaffDashboard(userName: user.name);
+                return StaffDashboard(
+                  userName: user.name,
+                );
               }
-              return FarmerDashboard(userName: user.name);
+              return FarmerDashboard(
+                userName: user.name,
+              );
             },
           ),
         );
       } else {
+        await auth.signOut();
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Invalid email or password'),

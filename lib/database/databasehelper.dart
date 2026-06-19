@@ -12,7 +12,8 @@ class DatabaseHelper {
   DatabaseHelper._init();
 
   Future<void> initialize() async {
-    final equipmentSnapshot = await _firestore.collection('equipment').limit(1).get();
+    final equipmentSnapshot =
+        await _firestore.collection('equipment').limit(1).get();
     if (equipmentSnapshot.docs.isEmpty) {
       await _insertSampleData();
     }
@@ -22,8 +23,76 @@ class DatabaseHelper {
 
   Future<int> insertUser(User user) async {
     final docId = user.uid ?? _firestore.collection('users').doc().id;
-    await _firestore.collection('users').doc(docId).set(user.toMap(includePassword: false));
+    await _firestore
+        .collection('users')
+        .doc(docId)
+        .set(user.toMap(includePassword: false));
     return 1;
+  }
+
+  Future<List<User>> getPendingRoleApprovals() async {
+    final snapshot = await _firestore
+        .collection('users')
+        .where('account_status', isEqualTo: 'pending')
+        .get();
+    final users = snapshot.docs.map((doc) => User.fromMap(doc.data())).toList();
+    users.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    return users;
+  }
+
+  Future<List<User>> getApprovedAccounts() async {
+    final snapshot = await _firestore
+        .collection('users')
+        .where('account_status', isEqualTo: 'approved')
+        .get();
+    final users = snapshot.docs.map((doc) => User.fromMap(doc.data())).toList();
+    users.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    return users;
+  }
+
+  Future<int> getPendingRoleApprovalsCount() async {
+    final snapshot = await _firestore
+        .collection('users')
+        .where('account_status', isEqualTo: 'pending')
+        .get();
+    return snapshot.size;
+  }
+
+  Future<void> updateUserAccountStatus(User user, String status) async {
+    if (user.uid != null) {
+      await _firestore.collection('users').doc(user.uid).update({
+        'account_status': status,
+      });
+      return;
+    }
+
+    final snapshot = await _firestore
+        .collection('users')
+        .where('email', isEqualTo: user.email)
+        .limit(1)
+        .get();
+    if (snapshot.docs.isEmpty) return;
+
+    await snapshot.docs.first.reference.update({
+      'account_status': status,
+    });
+  }
+
+  Future<bool> deleteUserAccount(User user) async {
+    if (user.uid != null) {
+      await _firestore.collection('users').doc(user.uid).delete();
+      return true;
+    }
+
+    final snapshot = await _firestore
+        .collection('users')
+        .where('email', isEqualTo: user.email)
+        .limit(1)
+        .get();
+    if (snapshot.docs.isEmpty) return false;
+
+    await snapshot.docs.first.reference.delete();
+    return true;
   }
 
   Future<User?> getUserByEmail(String email) async {
@@ -51,7 +120,8 @@ class DatabaseHelper {
   Future<List<Equipment>> getAllEquipment() async {
     final snapshot = await _firestore.collection('equipment').get();
     return snapshot.docs
-        .map((doc) => Equipment.fromMap({...doc.data(), 'id': doc.data()['id']}))
+        .map(
+            (doc) => Equipment.fromMap({...doc.data(), 'id': doc.data()['id']}))
         .toList();
   }
 
@@ -61,7 +131,8 @@ class DatabaseHelper {
         .where('availability_status', isEqualTo: 'Available')
         .get();
     return snapshot.docs
-        .map((doc) => Equipment.fromMap({...doc.data(), 'id': doc.data()['id']}))
+        .map(
+            (doc) => Equipment.fromMap({...doc.data(), 'id': doc.data()['id']}))
         .toList();
   }
 
@@ -99,7 +170,8 @@ class DatabaseHelper {
         .orderBy('id', descending: true)
         .get();
     return snapshot.docs
-        .map((doc) => Reservation.fromMap({...doc.data(), 'id': doc.data()['id']}))
+        .map((doc) =>
+            Reservation.fromMap({...doc.data(), 'id': doc.data()['id']}))
         .toList();
   }
 
@@ -107,11 +179,13 @@ class DatabaseHelper {
     final snapshot = await _firestore
         .collection('reservations')
         .where('farmer_name', isEqualTo: farmerName)
-        .orderBy('id', descending: true)
         .get();
-    return snapshot.docs
-        .map((doc) => Reservation.fromMap({...doc.data(), 'id': doc.data()['id']}))
+    final reservations = snapshot.docs
+        .map((doc) =>
+            Reservation.fromMap({...doc.data(), 'id': doc.data()['id']}))
         .toList();
+    reservations.sort((a, b) => (b.id ?? 0).compareTo(a.id ?? 0));
+    return reservations;
   }
 
   Future<List<Reservation>> getPendingReservations() async {
@@ -121,7 +195,8 @@ class DatabaseHelper {
         .orderBy('id', descending: true)
         .get();
     return snapshot.docs
-        .map((doc) => Reservation.fromMap({...doc.data(), 'id': doc.data()['id']}))
+        .map((doc) =>
+            Reservation.fromMap({...doc.data(), 'id': doc.data()['id']}))
         .toList();
   }
 
@@ -132,23 +207,25 @@ class DatabaseHelper {
     return 1;
   }
 
-  Future<bool> isEquipmentAvailable(int equipmentId, DateTime startDate, DateTime endDate) async {
+  Future<bool> isEquipmentAvailable(
+      int equipmentId, DateTime startDate, DateTime endDate) async {
     final snapshot = await _firestore
         .collection('reservations')
         .where('equipment_id', isEqualTo: equipmentId)
-        .where('status', whereIn: ['Approved', 'Pending'])
-        .get();
+        .where('status', whereIn: ['Approved', 'Pending']).get();
 
     final reservations = snapshot.docs
-        .map((doc) => Reservation.fromMap({...doc.data(), 'id': doc.data()['id']}))
+        .map((doc) =>
+            Reservation.fromMap({...doc.data(), 'id': doc.data()['id']}))
         .toList();
 
     for (final reservation in reservations) {
       final existingStart = reservation.reservationDate;
       final existingEnd = reservation.returnDate;
-      final overlaps = existingStart.isBefore(endDate) && existingEnd.isAfter(startDate) ||
-          existingStart.isAtSameMomentAs(endDate) ||
-          existingEnd.isAtSameMomentAs(startDate);
+      final overlaps =
+          existingStart.isBefore(endDate) && existingEnd.isAfter(startDate) ||
+              existingStart.isAtSameMomentAs(endDate) ||
+              existingEnd.isAtSameMomentAs(startDate);
       if (overlaps) {
         return false;
       }
@@ -161,7 +238,10 @@ class DatabaseHelper {
     final id = history.id ?? _generateId();
     final data = history.toMap();
     data['id'] = id;
-    await _firestore.collection('borrowing_history').doc(id.toString()).set(data);
+    await _firestore
+        .collection('borrowing_history')
+        .doc(id.toString())
+        .set(data);
     return id;
   }
 
@@ -171,18 +251,21 @@ class DatabaseHelper {
         .orderBy('id', descending: true)
         .get();
     return snapshot.docs
-        .map((doc) => BorrowingHistory.fromMap({...doc.data(), 'id': doc.data()['id']}))
+        .map((doc) =>
+            BorrowingHistory.fromMap({...doc.data(), 'id': doc.data()['id']}))
         .toList();
   }
 
-  Future<List<BorrowingHistory>> getBorrowingHistoryByFarmer(String farmerName) async {
+  Future<List<BorrowingHistory>> getBorrowingHistoryByFarmer(
+      String farmerName) async {
     final snapshot = await _firestore
         .collection('borrowing_history')
         .where('farmer_name', isEqualTo: farmerName)
         .orderBy('id', descending: true)
         .get();
     return snapshot.docs
-        .map((doc) => BorrowingHistory.fromMap({...doc.data(), 'id': doc.data()['id']}))
+        .map((doc) =>
+            BorrowingHistory.fromMap({...doc.data(), 'id': doc.data()['id']}))
         .toList();
   }
 
@@ -200,7 +283,8 @@ class DatabaseHelper {
         .orderBy('id', descending: true)
         .get();
     return snapshot.docs
-        .map((doc) => DamageReport.fromMap({...doc.data(), 'id': doc.data()['id']}))
+        .map((doc) =>
+            DamageReport.fromMap({...doc.data(), 'id': doc.data()['id']}))
         .toList();
   }
 
@@ -211,7 +295,8 @@ class DatabaseHelper {
         .orderBy('id', descending: true)
         .get();
     return snapshot.docs
-        .map((doc) => DamageReport.fromMap({...doc.data(), 'id': doc.data()['id']}))
+        .map((doc) =>
+            DamageReport.fromMap({...doc.data(), 'id': doc.data()['id']}))
         .toList();
   }
 

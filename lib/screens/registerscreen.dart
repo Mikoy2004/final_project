@@ -27,7 +27,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
       final auth = AuthService();
 
       // Check if email already exists
-      final emailExists = await auth.checkEmailExists(_emailController.text.trim());
+      final emailExists =
+          await auth.checkEmailExists(_emailController.text.trim());
       if (emailExists) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -39,7 +40,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
         return;
       }
 
-      // Create user
       final user = User(
         name: _nameController.text.trim(),
         email: _emailController.text.trim(),
@@ -49,9 +49,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
       await auth.register(user);
 
+      final requiresApproval =
+          _selectedRole == 'admin' || _selectedRole == 'lgu';
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Registration successful! Please login.'),
+        SnackBar(
+          content: Text(
+            requiresApproval
+                ? 'Registration submitted. Please wait for admin approval.'
+                : 'Registration successful! Please login.',
+          ),
           backgroundColor: Colors.green,
         ),
       );
@@ -187,7 +193,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ),
                 const SizedBox(height: 8),
                 DropdownButtonFormField<String>(
-                  value: _selectedRole,
+                  initialValue: _selectedRole,
                   decoration: InputDecoration(
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
@@ -197,8 +203,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ),
                   items: const [
                     DropdownMenuItem(value: 'farmer', child: Text('Farmer')),
-                    DropdownMenuItem(value: 'admin', child: Text('Cooperative/Admin')),
-                    DropdownMenuItem(value: 'lgu', child: Text('LGU Agriculture Staff')),
+                    DropdownMenuItem(
+                        value: 'admin', child: Text('Cooperative/Admin')),
+                    DropdownMenuItem(
+                        value: 'lgu', child: Text('LGU Agriculture Staff')),
                   ],
                   onChanged: (value) {
                     setState(() => _selectedRole = value!);

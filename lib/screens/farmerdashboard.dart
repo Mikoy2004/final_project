@@ -8,7 +8,11 @@ import 'loginscreen.dart';
 
 class FarmerDashboard extends StatefulWidget {
   final String userName;
-  const FarmerDashboard({super.key, required this.userName});
+
+  const FarmerDashboard({
+    super.key,
+    required this.userName,
+  });
 
   @override
   State<FarmerDashboard> createState() => _FarmerDashboardState();
